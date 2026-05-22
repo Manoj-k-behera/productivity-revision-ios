@@ -15,6 +15,9 @@ public final class Subject {
     @Relationship(deleteRule: .cascade, inverse: \Topic.subject)
     public var topics: [Topic] = []
     
+    @Relationship(deleteRule: .cascade, inverse: \AnswerPractice.subject)
+    public var answerPractices: [AnswerPractice] = []
+    
     public var color: Color {
         Color(hex: colorThemeHex) ?? .blue
     }

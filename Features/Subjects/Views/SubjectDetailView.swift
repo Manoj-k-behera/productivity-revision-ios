@@ -4,7 +4,10 @@ import SwiftData
 struct SubjectDetailView: View {
     @Bindable var subject: Subject
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @State private var showingAddTopic = false
+    @State private var showingEditSheet = false
+    @State private var showingDeleteConfirm = false
     
     var body: some View {
         List {
@@ -15,7 +18,7 @@ struct SubjectDetailView: View {
                         .font(.footnote)
                 } else {
                     ForEach(subject.topics.sorted(by: { $0.createdAt > $1.createdAt })) { topic in
-                        NavigationLink(destination: Text("Topic Detail: \(topic.title)")) {
+                        NavigationLink(destination: TopicDetailView(topic: topic)) {
                             VStack(alignment: .leading) {
                                 Text(topic.title).font(.headline)
                                 HStack {
@@ -35,13 +38,34 @@ struct SubjectDetailView: View {
         .navigationTitle(subject.name)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: { showingAddTopic = true }) {
-                    Image(systemName: "doc.badge.plus")
+                Menu {
+                    Button(action: { showingAddTopic = true }) {
+                        Label("Add Topic", systemImage: "doc.badge.plus")
+                    }
+                    Button(action: { showingEditSheet = true }) {
+                        Label("Edit Subject", systemImage: "pencil")
+                    }
+                    Button(role: .destructive, action: { showingDeleteConfirm = true }) {
+                        Label("Delete Subject", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
             }
         }
         .sheet(isPresented: $showingAddTopic) {
             AddTopicView(subject: subject)
+        }
+        .sheet(isPresented: $showingEditSheet) {
+            EditSubjectSheet(subject: subject)
+        }
+        .alert("Delete Subject?", isPresented: $showingDeleteConfirm) {
+            Button("Delete", role: .destructive) {
+                deleteSubject()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Are you sure you want to delete this subject? All topics under it will also be deleted. This cannot be undone.")
         }
     }
     
@@ -54,6 +78,46 @@ struct SubjectDetailView: View {
                 subject.topics.removeAll(where: { $0.id == topic.id })
             }
             try? LocalDBService.shared.save()
+        }
+    }
+    
+    private func deleteSubject() {
+        modelContext.delete(subject)
+        try? LocalDBService.shared.save()
+        dismiss()
+    }
+}
+
+struct EditSubjectSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var subject: Subject
+    @State private var selectedColor: Color = .blue
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Subject Name", text: $subject.name)
+                Stepper("Priority: \(subject.priority)", value: $subject.priority, in: 1...10)
+                ColorPicker("Theme Color", selection: $selectedColor)
+            }
+            .navigationTitle("Edit Subject")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        subject.colorThemeHex = selectedColor.toHex() ?? "#0000FF"
+                        try? LocalDBService.shared.save()
+                        dismiss()
+                    }
+                    .disabled(subject.name.isEmpty)
+                }
+            }
+            .onAppear {
+                selectedColor = Color(hex: subject.colorThemeHex) ?? .blue
+            }
         }
     }
 }
@@ -101,6 +165,14 @@ struct AddTopicView: View {
     
     private func saveTopic() {
         let newTopic = Topic(title: title, notes: notes, difficulty: difficulty, estimatedRevisionMinutes: estimatedMinutes)
+        
+        // Kickstart the spaced repetition by scheduling the first review for tomorrow
+        if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) {
+            newTopic.nextRevisionDate = tomorrow
+            // Schedule the daily digest to ensure they get an evening catch-up reminder
+            NotificationService.shared.scheduleDailyDigest()
+        }
+        
         modelContext.insert(newTopic)
         newTopic.subject = subject
         subject.topics.append(newTopic)

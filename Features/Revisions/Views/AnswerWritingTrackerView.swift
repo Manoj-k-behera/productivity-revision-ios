@@ -37,6 +37,9 @@ struct AnswerWritingTrackerView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showingAddPractice) {
+                AddAnswerPracticeView()
+            }
         }
     }
 }

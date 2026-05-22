@@ -1,0 +1,44 @@
+name: ProductivityApp
+options:
+  bundleIdPrefix: com.manojbehera
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 10.20.0
+targets:
+  ProductivityApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+      - path: Core
+      - path: Domain
+      - path: Features
+      - path: Models
+      - path: Repositories
+      - path: Services
+      - path: Utilities
+      - path: GoogleService-Info.plist
+    dependencies:
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseFirestoreSwift
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      INFOPLIST_KEY_CFBundleDisplayName: "RecallPro"
+      PRODUCT_NAME: "RecallPro"
+  ProductivityAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ProductivityAppTests
+    dependencies:
+      - target: ProductivityApp

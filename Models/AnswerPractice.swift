@@ -22,4 +22,6 @@ public final class AnswerPractice {
         self.rating = 0
         self.notes = ""
     }
+    
+    public var subject: Subject?
 }
