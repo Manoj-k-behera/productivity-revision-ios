@@ -9,12 +9,12 @@ struct RevisionPlannerView: View {
     var body: some View {
         NavigationStack {
             List {
-                let today = Date()
-                let overdue = pendingTopics.filter { $0.nextRevisionDate! < today }
-                let upcoming = pendingTopics.filter { $0.nextRevisionDate! >= today }
+                let endOfToday = Calendar.current.date(bySettingHour: 23, minute: 59, second: 59, of: Date()) ?? Date()
+                let overdue = pendingTopics.filter { $0.nextRevisionDate! <= endOfToday }
+                let upcoming = pendingTopics.filter { $0.nextRevisionDate! > endOfToday }
                 
                 if !overdue.isEmpty {
-                    Section(header: Text("Overdue Revisions").foregroundColor(.red)) {
+                    Section(header: Text("Due Today & Overdue").foregroundColor(.red)) {
                         ForEach(overdue) { topic in
                             RevisionTopicRow(topic: topic)
                         }
@@ -124,6 +124,13 @@ struct RevisionReviewSheet: View {
             confidenceLevel: confidence,
             difficulty: topic.difficulty
         )
+        
+        let session = RevisionSession(referenceType: .topic, referenceId: topic.id, scheduledDate: topic.lastRevisionDate ?? Date())
+        session.completedDate = Date()
+        session.status = .completed
+        modelContext.insert(session)
+        
+        NotificationService.shared.scheduleDailyDigest()
         
         try? LocalDBService.shared.save()
         dismiss()

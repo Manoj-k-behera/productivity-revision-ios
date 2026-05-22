@@ -9,7 +9,7 @@ struct GoalListView: View {
     var body: some View {
         List {
             ForEach(goals) { goal in
-                NavigationLink(destination: Text("Goal Detail for \(goal.title)")) {
+                NavigationLink(destination: GoalDetailView(goal: goal)) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Circle()
@@ -17,6 +17,12 @@ struct GoalListView: View {
                                 .frame(width: 12, height: 12)
                             Text(goal.title)
                                 .font(.headline)
+                                .strikethrough(goal.status == .completed)
+                                .foregroundColor(goal.status == .completed ? .secondary : .primary)
+                            if goal.status == .completed {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .foregroundColor(.green)
+                            }
                         }
                         Text(goal.descriptionText)
                             .font(.subheadline)

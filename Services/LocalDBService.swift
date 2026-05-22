@@ -20,6 +20,16 @@ public class LocalDBService {
             try context.save()
         }
     }
+    
+    public func clearAllData() throws {
+        guard let context = modelContext else { throw LocalDBError.contextNotInitialized }
+        try context.delete(model: Goal.self)
+        try context.delete(model: Subject.self)
+        try context.delete(model: Topic.self)
+        try context.delete(model: AnswerPractice.self)
+        try context.delete(model: RevisionSession.self)
+        try context.save()
+    }
 }
 
 public enum LocalDBError: Error {

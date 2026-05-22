@@ -2,8 +2,20 @@ import SwiftUI
 import SwiftData
 
 struct DashboardView: View {
-    @StateObject private var viewModel = DashboardViewModel()
     @Environment(\.modelContext) private var modelContext
+    @Query private var goals: [Goal]
+    @Query private var topics: [Topic]
+    
+    @State private var userName = "Explorer"
+    
+    var activeGoalsCount: Int {
+        goals.filter { $0.status == .active }.count
+    }
+    
+    var pendingRevisionsCount: Int {
+        let endOfToday = Calendar.current.date(bySettingHour: 23, minute: 59, second: 59, of: Date()) ?? Date()
+        return topics.filter { ($0.nextRevisionDate ?? Date.distantFuture) <= endOfToday }.count
+    }
     
     var body: some View {
         NavigationStack {
@@ -15,22 +27,25 @@ struct DashboardView: View {
                             Text("Welcome back,")
                                 .font(.subheadline)
                                 .foregroundColor(ColorTheme.secondaryText)
-                            Text("Ready to learn? 🚀")
+                            Text("\(userName) 🚀")
                                 .font(.title2)
                                 .fontWeight(.bold)
                         }
                         Spacer()
-                        Circle()
-                            .fill(ColorTheme.accent.opacity(0.2))
-                            .frame(width: 40, height: 40)
-                            .overlay(Image(systemName: "person.fill").foregroundColor(ColorTheme.accent))
+                        
+                        NavigationLink(destination: ProfileView()) {
+                            Circle()
+                                .fill(ColorTheme.accent.opacity(0.2))
+                                .frame(width: 40, height: 40)
+                                .overlay(Image(systemName: "person.fill").foregroundColor(ColorTheme.accent))
+                        }
                     }
                     .padding(.horizontal)
                     
                     // Metrics Cards
                     HStack(spacing: 15) {
-                        MetricCard(title: "Active Goals", value: "\(viewModel.totalGoals)", icon: "target")
-                        MetricCard(title: "Pending Revisions", value: "\(viewModel.pendingRevisions)", icon: "book.closed")
+                        MetricCard(title: "Active Goals", value: "\(activeGoalsCount)", icon: "target")
+                        MetricCard(title: "Pending Revisions", value: "\(pendingRevisionsCount)", icon: "book.closed")
                     }
                     .padding(.horizontal)
                     
@@ -40,11 +55,11 @@ struct DashboardView: View {
                             ActionCard(title: "Manage Goals", subtitle: "View and edit your preparation goals", icon: "list.bullet.rectangle", color: .blue)
                         }
                         
-                        NavigationLink(destination: Text("Revision Planner View")) {
+                        NavigationLink(destination: RevisionPlannerView()) {
                             ActionCard(title: "Revision Planner", subtitle: "Scheduled spaced repetition", icon: "calendar.badge.clock", color: .orange)
                         }
                         
-                        NavigationLink(destination: Text("Analytics View")) {
+                        NavigationLink(destination: AnalyticsDashboardView()) {
                             ActionCard(title: "Analytics", subtitle: "View your study trends", icon: "chart.bar.fill", color: .green)
                         }
                     }
@@ -56,8 +71,15 @@ struct DashboardView: View {
             .navigationTitle("Dashboard")
             .navigationBarHidden(true)
             .onAppear {
-                LocalDBService.shared.setup(context: modelContext)
-                viewModel.fetchMetrics()
+                UIApplication.shared.applicationIconBadgeNumber = pendingRevisionsCount
+                Task {
+                    if let profile = try? await FirebaseService.shared.fetchUserProfile() {
+                        self.userName = profile.name
+                    }
+                }
+            }
+            .onChange(of: pendingRevisionsCount) { _, newValue in
+                UIApplication.shared.applicationIconBadgeNumber = newValue
             }
         }
     }

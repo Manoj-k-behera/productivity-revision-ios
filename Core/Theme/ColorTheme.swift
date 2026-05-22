@@ -39,9 +39,9 @@ extension Color {
 }
 
 public struct ColorTheme {
-    public static let background = Color("Background")
-    public static let secondaryBackground = Color("SecondaryBackground")
-    public static let text = Color("TextPrimary")
-    public static let secondaryText = Color("TextSecondary")
+    public static let background = Color(UIColor.systemBackground)
+    public static let secondaryBackground = Color(UIColor.secondarySystemBackground)
+    public static let text = Color.primary
+    public static let secondaryText = Color.secondary
     public static let accent = Color.blue
 }
